@@ -108,7 +108,7 @@ function CyclingHeadline({ style }: { style?: React.CSSProperties }) {
 
         if (phase === 'visible') {
           return (
-            <span key={`${idx}-${i}`} style={{ display: 'inline-block', opacity: 1, transform: 'translateY(0)', filter: 'blur(0px)' }}>
+            <span key={`${idx}-${i}`} style={{ display: 'inline-block' }}>
               {char}
             </span>
           );
@@ -125,6 +125,8 @@ function CyclingHeadline({ style }: { style?: React.CSSProperties }) {
             style={{
               display: 'inline-block',
               animation: `${animName} ${dur}ms ${easing} ${delay} both`,
+              willChange: 'transform, opacity',
+              backfaceVisibility: 'hidden',
             }}
           >
             {char}
@@ -774,13 +776,31 @@ function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7; onStartNe
     <div style={{ minHeight: '100dvh', background: BG, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 25, padding: '60px 24px' }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap');
+        /* Phones: transform + opacity only, so the GPU composites every frame.
+           Animating filter: blur() per letter repaints on the CPU in iOS
+           Safari and makes the headline stutter. */
         @keyframes tdt-char-in {
-          from { opacity: 0; transform: translateY(14px); filter: blur(8px); }
-          to   { opacity: 1; transform: translateY(0px);  filter: blur(0px); }
+          from { opacity: 0; transform: translate3d(0, 14px, 0); }
+          to   { opacity: 1; transform: translate3d(0, 0, 0); }
         }
         @keyframes tdt-char-out {
-          from { opacity: 1; transform: translateY(0px);   filter: blur(0px); }
-          to   { opacity: 0; transform: translateY(-14px); filter: blur(8px); }
+          from { opacity: 1; transform: translate3d(0, 0, 0); }
+          to   { opacity: 0; transform: translate3d(0, -14px, 0); }
+        }
+        /* Desktop keeps the blur, where it renders smoothly. */
+        @media (hover: hover) and (pointer: fine) {
+          @keyframes tdt-char-in {
+            from { opacity: 0; transform: translate3d(0, 14px, 0); filter: blur(8px); }
+            to   { opacity: 1; transform: translate3d(0, 0, 0);    filter: blur(0px); }
+          }
+          @keyframes tdt-char-out {
+            from { opacity: 1; transform: translate3d(0, 0, 0);     filter: blur(0px); }
+            to   { opacity: 0; transform: translate3d(0, -14px, 0); filter: blur(8px); }
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          @keyframes tdt-char-in  { from { opacity: 0; } to { opacity: 1; } }
+          @keyframes tdt-char-out { from { opacity: 1; } to { opacity: 0; } }
         }
         @media (max-width: 639px) {
           .tdt-intro-desc { font-size: 15px !important; line-height: 1.45 !important; }
