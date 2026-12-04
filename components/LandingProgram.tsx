@@ -8,23 +8,30 @@ type HundredDaysProps = {
   onOpenFilmFaq?: () => void;
 };
 
+const REMOTE_PILLARS = [
+  { title: 'Execution, not vibes.', body: 'Film points out missed reads and habits so your training is based on what actually happens in your game, not guessing.' },
+  { title: 'Complete guidance.', body: 'You get direct, on-demand feedback while training solo, so you are never working without a clear plan.' },
+  { title: 'Consistent progress.', body: 'Short feedback loops create better routines and make your 12-week journey feel simple, repeatable, and trackable.' },
+];
+
 export function HundredDays({ onOpenFilmFaq }: HundredDaysProps) {
   return (
     <section id="100-days" aria-labelledby="days-heading" className={`${styles.darkSection} ${styles.daysSection}`}>
       <div className={styles.container}>
-        <div className={styles.daysPanel}>
-          <div className={styles.daysIntro}>
-            <p className={styles.eyebrow}>Why remote</p>
-            <h2 id="days-heading" className={styles.heading}>Film-based coaching for<br />real film-led progress.</h2>
-            <p>In-person training is great for reps and coaching touch, but most growth happens when you’re alone. Film-based coaching keeps your work honest with film review, structure, and direct feedback.</p>
-            <a href="#faq-film" onClick={onOpenFilmFaq} className={styles.textLink}>Don&apos;t have film? <span aria-hidden="true">↗</span></a>
-          </div>
-          <dl className={styles.daysDetails}>
-            <div><dt>Execution, not vibes.</dt><dd>Film points out missed reads and habits so your training is based on what actually happens in your game, not guessing.</dd></div>
-            <div><dt>Complete guidance.</dt><dd>You get direct, on-demand feedback while training solo, so you are never working without a clear plan.</dd></div>
-            <div><dt>Consistent progress.</dt><dd>Short feedback loops create better routines and make your 90-day journey feel simple, repeatable, and trackable.</dd></div>
-          </dl>
+        <div className={styles.daysIntro}>
+          <p className={styles.eyebrow}>Remote development</p>
+          <h2 id="days-heading" className={styles.daysHeading}>Control the entire game.</h2>
+          <p className={styles.daysSub}>Making high school athletes the key player on their team in 12 weeks.</p>
+          <a href="#faq-film" onClick={onOpenFilmFaq} className={styles.textLink}>Don&apos;t have film? <span aria-hidden="true">↗</span></a>
         </div>
+        <ol className={styles.daysPillars}>
+          {REMOTE_PILLARS.map(pillar => (
+            <li key={pillar.title} className={styles.daysPillar}>
+              <h3>{pillar.title}</h3>
+              <p>{pillar.body}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
