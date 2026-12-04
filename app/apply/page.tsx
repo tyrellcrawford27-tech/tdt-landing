@@ -873,6 +873,9 @@ function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7 | 8; onSta
       email: form.email,
     };
     if (needsSupporter(form) && form.guardian_aware === 'Yes' && form.guardian_email) calConfig.guests = [form.guardian_email];
+    // Applicants under 20 (or whose age we don't have) must bring a parent or
+    // guardian, the same age line the earlier forms used for supporters.
+    const parentOnCall = !form.age || Number(form.age) < 20;
 
     return (
       <div style={{ minHeight: '100dvh', background: BG, padding: '60px 20px 80px' }}>
@@ -888,7 +891,7 @@ function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7 | 8; onSta
               Your answers are saved. Choose a time to talk.
             </p>
             <p style={{ ...text(15, 400, 'rgba(0,0,0,0.45)'), lineHeight: 1.5, margin: 0 }}>
-              The call is the last step in your application. We&apos;ll talk through your goals, how the coaching works and whether it&apos;s a good fit. {needsSupporter(form) || (skipReview && isMinor(form)) ? 'Choose a time your parent or supporter can join too.' : 'Choose a time that works for you.'}
+              The call is the last step in your application. We&apos;ll talk through your goals, how the coaching works and whether it&apos;s a good fit. {parentOnCall ? 'A parent or guardian must be on this call, so choose a time they can join too.' : 'Choose a time that works for you.'}
             </p>
           </div>
 
