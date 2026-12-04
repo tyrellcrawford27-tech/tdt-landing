@@ -93,6 +93,17 @@ export default function Home() {
   const tableRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuCloseRef = useRef<HTMLButtonElement>(null);
+  // Whether the menu overlay is in the layout at all. It stays displayed only
+  // for the length of its fade-out after closing, then leaves with
+  // display:none — a full-screen fixed layer left mounted, even transparent or
+  // hidden, is what iOS 26 Safari paints its status bar and toolbar from.
+  const [menuDisplayed, setMenuDisplayed] = useState(false);
+  // In the layout first, then open two frames later, so the fade-in runs from
+  // a painted opacity 0 instead of starting from display:none.
+  const openMenu = () => {
+    setMenuDisplayed(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => setMenuOpen(true)));
+  };
   const applyBtnRef = useRef<HTMLDivElement>(null);
 
   // Honour prefers-reduced-motion in the explicit JS scrolls (the CSS
@@ -234,7 +245,13 @@ export default function Home() {
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
-    if (!menuOpen) return () => { document.body.style.overflow = ''; };
+    if (!menuOpen) {
+      const hide = window.setTimeout(() => setMenuDisplayed(false), 320);
+      return () => {
+        window.clearTimeout(hide);
+        document.body.style.overflow = '';
+      };
+    }
     // Modal behaviour while open: Escape dismisses, focus moves into the
     // dialog, and returns to the hamburger when it closes.
     const returnFocus = menuButtonRef.current;
@@ -284,13 +301,23 @@ export default function Home() {
 
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chromeSurface);
-    document.documentElement.style.setProperty('--page-surface', chromeSurface);
+    // iOS 26 Safari ignores theme-color and paints its status bar (and the
+    // overscroll at either end) with the document's own background, so
+    // <html> and <body> both carry the colour of the section on screen — the
+    // same approach as the coach app's ThemeColorSync.
+    const root = document.documentElement;
+    root.style.setProperty('--page-surface', chromeSurface);
+    root.style.backgroundColor = chromeSurface;
+    document.body.style.backgroundColor = chromeSurface;
   }, [chromeSurface]);
 
   // Hand the chrome back on the way out. /apply declares its own cream, but
-  // an inline --page-surface left on <html> would outrank it.
+  // inline colours left on <html>/<body> would outrank it.
   useEffect(() => () => {
-    document.documentElement.style.removeProperty('--page-surface');
+    const root = document.documentElement;
+    root.style.removeProperty('--page-surface');
+    root.style.removeProperty('background-color');
+    document.body.style.removeProperty('background-color');
   }, []);
 
   const navRestShadow = '0 1px 2px rgba(0,0,0,0.85), 0 2px 14px rgba(0,0,0,0.55)';
@@ -357,13 +384,10 @@ export default function Home() {
         // on an invisible close button.
         inert={!menuOpen}
         aria-hidden={!menuOpen}
-        // Closed, the overlay must not just be transparent: iOS 26 Safari tints
-        // its status bar and toolbar from fixed elements touching the screen
-        // edges, so a mounted near-black overlay painted both bars black on
-        // every section. Hidden + no fill when closed leaves the page itself
-        // showing under the browser chrome.
+        // Closed, the overlay is display:none (see menuDisplayed and openMenu).
         className={`fixed inset-0 z-[100] flex flex-col overflow-hidden lg:hidden ${menuOpen ? 'visible opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'}`}
         style={{
+          display: menuOpen || menuDisplayed ? 'flex' : 'none',
           backgroundColor: menuOpen ? 'rgba(5,4,3,0.36)' : 'transparent',
           // Visible at once on open (so focus can move in), hidden only after
           // the fade-out on close.
@@ -529,7 +553,7 @@ export default function Home() {
               <a href="https://app.thinkdifferenttraining.com/access" className="transition-all duration-500" style={{ opacity: showCompact ? 0 : 1, pointerEvents: showCompact ? 'none' : 'auto', marginRight: showCompact ? '-60px' : '0' }}>Log In</a>
               <div ref={applyBtnRef}><CTAButton href="/apply" className={`whitespace-nowrap transition-all duration-500 ${showCompact ? 'h-[32px] px-[16px] text-[13px]' : 'h-[37px] px-[20px] text-[14px]'}`}>Apply</CTAButton></div>
             </div>
-            <button ref={menuButtonRef} className="lg:hidden flex h-11 w-11 cursor-pointer items-center justify-center active:opacity-60" style={navTextStyle} onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="mobile-menu" aria-haspopup="dialog"><svg width="22" height="15" viewBox="0 0 22 15" fill="none" aria-hidden="true"><path d="M0 1H22M0 7.5H22M0 14H22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button>
+            <button ref={menuButtonRef} className="lg:hidden flex h-11 w-11 cursor-pointer items-center justify-center active:opacity-60" style={navTextStyle} onClick={openMenu} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="mobile-menu" aria-haspopup="dialog"><svg width="22" height="15" viewBox="0 0 22 15" fill="none" aria-hidden="true"><path d="M0 1H22M0 7.5H22M0 14H22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button>
           </div>
         </div>
       </header>
