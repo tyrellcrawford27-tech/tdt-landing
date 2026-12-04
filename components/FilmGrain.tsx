@@ -44,7 +44,12 @@ export function FilmGrain() {
       aria-hidden="true"
       style={{
         position: 'fixed',
-        inset: 0,
+        // Stops short of the notch and home-indicator insets: iOS 26 Safari
+        // tints its bars from fixed elements touching the screen edges.
+        top: 'env(safe-area-inset-top, 0px)',
+        bottom: 'env(safe-area-inset-bottom, 0px)',
+        left: 0,
+        right: 0,
         zIndex: 49,           // above page content, below nav (z-50) + mobile overlay (z-100)
         pointerEvents: 'none',
         opacity: 0.04,

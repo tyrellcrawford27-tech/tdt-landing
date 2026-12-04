@@ -89,6 +89,7 @@ export default function Home() {
   // short laptops), so the pricing card's button is never clipped.
   const transitionPanelRef = useRef<HTMLDivElement>(null);
   const [transitionPanelHeight, setTransitionPanelHeight] = useState(0);
+  const [transitionPanelTall, setTransitionPanelTall] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuCloseRef = useRef<HTMLButtonElement>(null);
@@ -117,8 +118,10 @@ export default function Home() {
       if (transitionZoneRef.current) {
         const r = transitionZoneRef.current.getBoundingClientRect();
         if (desktopTransition) {
-          const panelHeight = Math.max(window.innerHeight, transitionPanelRef.current?.offsetHeight ?? 0);
-          const pinnable = Math.max(1, r.height - panelHeight);
+          // Same scroll speed for the beam at every size. A panel taller than
+          // the screen is only held until its content has faded in, then it
+          // scrolls on, so nothing sits cut off while the page feels stuck.
+          const pinnable = Math.max(1, window.innerHeight * 0.75);
           setTp(Math.max(0, Math.min(1, -r.top / pinnable)));
         } else {
           // Mobile uses a compact, non-sticky transition band. Progress is
@@ -147,9 +150,17 @@ export default function Home() {
   useEffect(() => {
     const panel = transitionPanelRef.current;
     if (!panel || !desktopTransition) return;
-    const observer = new ResizeObserver(() => setTransitionPanelHeight(panel.offsetHeight));
+    const measure = () => {
+      setTransitionPanelHeight(panel.offsetHeight);
+      setTransitionPanelTall(panel.offsetHeight > window.innerHeight + 2);
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(panel);
-    return () => observer.disconnect();
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, [desktopTransition]);
 
 
@@ -346,9 +357,19 @@ export default function Home() {
         // on an invisible close button.
         inert={!menuOpen}
         aria-hidden={!menuOpen}
-        className={`fixed inset-0 z-[100] flex flex-col overflow-hidden lg:hidden transition-opacity duration-300 ${menuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        // Closed, the overlay must not just be transparent: iOS 26 Safari tints
+        // its status bar and toolbar from fixed elements touching the screen
+        // edges, so a mounted near-black overlay painted both bars black on
+        // every section. Hidden + no fill when closed leaves the page itself
+        // showing under the browser chrome.
+        className={`fixed inset-0 z-[100] flex flex-col overflow-hidden lg:hidden ${menuOpen ? 'visible opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'}`}
         style={{
-          backgroundColor: 'rgba(5,4,3,0.36)',
+          backgroundColor: menuOpen ? 'rgba(5,4,3,0.36)' : 'transparent',
+          // Visible at once on open (so focus can move in), hidden only after
+          // the fade-out on close.
+          transition: menuOpen
+            ? 'opacity 300ms, background-color 300ms, visibility 0s'
+            : 'opacity 300ms, background-color 300ms, visibility 0s 300ms',
           backdropFilter: 'blur(30px) saturate(0.72)',
           WebkitBackdropFilter: 'blur(30px) saturate(0.72)',
           overscrollBehavior: 'contain',
@@ -985,7 +1006,11 @@ export default function Home() {
           id="pricing-transition"
           ref={transitionZoneRef}
           className="relative w-full"
-          style={{ height: desktopTransition ? `max(175vh, calc(${transitionPanelHeight}px + 75vh))` : undefined }}
+          style={{
+            height: !desktopTransition
+              ? undefined
+              : transitionPanelTall ? `calc(${transitionPanelHeight}px + 32vh)` : '175vh',
+          }}
         >
           <div
             ref={transitionPanelRef}
@@ -993,8 +1018,9 @@ export default function Home() {
             style={{ backgroundColor: panelBg }}
           >
             <div
-              className="absolute left-1/2 top-1/2 pointer-events-none z-0"
+              className="absolute left-1/2 pointer-events-none z-0"
               style={{
+                top: 'min(50%, 50vh)',
                 width: `${lerp(0, 165, flip)}%`,
                 height: lerp(1, 4, flash),
                 transform: 'translate(-50%, -50%)',
@@ -1004,7 +1030,7 @@ export default function Home() {
               }}
             />
             <div
-              className="absolute inset-0 pointer-events-none z-0"
+              className="absolute inset-x-0 top-0 h-screen pointer-events-none z-0"
               style={{
                 background: 'radial-gradient(ellipse 100% 75% at 50% 50%, #FFFFFF 0%, rgba(255,246,236,0.65) 38%, transparent 78%)',
                 opacity: Math.pow(flash, 1.25),

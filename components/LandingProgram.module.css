@@ -111,6 +111,13 @@
   .pricingLayout { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 48px; }
 }
 
+/* Tablets: two columns would squeeze the headline, so stack like phones. */
+@media (max-width: 899px) {
+  .pricingLayout { grid-template-columns: 1fr; gap: 44px; }
+  .priceCard { width: 100%; max-width: 520px; }
+  .pricingTransition { padding-top: 112px; padding-bottom: 64px; }
+}
+
 @media (max-width: 767px) {
   .darkSection { padding: 72px 24px; }
   .sectionIntro { grid-template-columns: 1fr; gap: 22px; }
