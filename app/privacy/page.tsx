@@ -116,7 +116,7 @@ export default function PrivacyPage() {
       <h2 id="section-8">8. Contact Us</h2>
       <p>
         To exercise any of these rights or ask questions about this policy, contact us at{' '}
-        <a href="mailto:tyrell@thinkdifferenttraining.com">tyrell@thinkdifferenttraining.com</a>.
+        <a href="mailto:thinkdifferenttraining2020@gmail.com">thinkdifferenttraining2020@gmail.com</a>.
       </p>
 
       <h2>9. Changes to This Policy</h2>

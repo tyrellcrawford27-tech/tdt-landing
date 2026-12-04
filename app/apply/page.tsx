@@ -885,7 +885,7 @@ function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7; onStartNe
           {/* Booking */}
           <div className="tdt-booking-cal">
             <Cal
-              calLink="tyrell-crawford-2pjfa2/30min"
+              calLink="tyrell-crawford/30min"
               config={calConfig}
               style={{ width: '100%', height: '680px', overflow: 'scroll' }}
             />

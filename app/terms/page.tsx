@@ -123,7 +123,7 @@ export default function TermsPage() {
       <h2>13. Contact</h2>
       <p>
         Questions about these Terms can be sent to{' '}
-        <a href="mailto:tyrell@thinkdifferenttraining.com">tyrell@thinkdifferenttraining.com</a>.
+        <a href="mailto:thinkdifferenttraining2020@gmail.com">thinkdifferenttraining2020@gmail.com</a>.
       </p>
 
       <p>
