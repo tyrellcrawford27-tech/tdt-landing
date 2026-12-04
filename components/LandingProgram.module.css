@@ -84,7 +84,8 @@
    of the newly light page on screen. */
 @media (min-width: 768px) {
   .pricingTransition {
-    min-height: 100svh;
+    /* Fills the pinned stage, which stops 16px short of each screen edge. */
+    min-height: calc(100svh - 32px);
     display: grid;
     align-items: center;
     padding-top: 28px;

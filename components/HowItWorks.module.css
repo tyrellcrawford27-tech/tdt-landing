@@ -1,11 +1,22 @@
 /* Figma source: 1440 × 1024, 1240px content, 569px panel. Only this
    section owns these styles; shared landing/apply styles stay independent. */
-.section { --pin-top: 88px; --travel: 240svh; --step-width: 220px; position: relative; background: #000; color: #fff; overflow: visible; }
+.section { --pin-top: 88px; --travel: 240svh; --step-width: 220px; --frame-gap: 200px; --frame-max: 1440px; position: relative; background: #000; color: #fff; overflow: visible; }
 .track { position: relative; min-height: calc(100svh + var(--travel)); }
 .headingFrame { padding-top: 54px; padding-bottom: 14px; }
 .anchor { position: absolute; top: 0; scroll-margin-top: 98px; }
-.pin { position: sticky; top: var(--pin-top); padding: 14px 0 32px; background: #000; }
-.frame { width: calc(100% - 200px); max-width: 1440px; margin-inline: auto; }
+/* The pinned box is half the section's width and its frame spills out to the
+   full layout width. iOS 26 Safari tints its bars from the first fixed or
+   sticky box (pinned or merely passing) that is nearly full-width under an
+   edge of the screen; a narrow pin is never that box, so the page shows
+   through Safari's bars here. Looks identical: the section behind is black. */
+.pin { position: sticky; top: var(--pin-top); width: 50%; margin-inline: auto; padding: 14px 0 32px; background: #000; }
+.frame { width: calc(100% - var(--frame-gap)); max-width: var(--frame-max); margin-inline: auto; }
+.pin > .frame {
+  --frame-width: min(calc(200% - var(--frame-gap)), var(--frame-max));
+  width: var(--frame-width);
+  max-width: none;
+  margin-inline: calc((100% - var(--frame-width)) / 2);
+}
 .intro p { margin: 0 0 10px; color: #c4431f; font-size: 14px; font-weight: 400; line-height: 17px; }
 .intro h2 { margin: 0; font-size: 46px; line-height: 55px; font-weight: 400; letter-spacing: -.02em; }
 .steps { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 0; margin: 0 0 20px; min-height: 148px; }
@@ -113,7 +124,7 @@
 
 @media (min-width: 1600px) and (min-height: 1000px) { .headingFrame { padding-top: 70px; } }
 @media (max-width: 1199px) {
-  .frame { width: calc(100% - 96px); }.section { --step-width: 200px; }.panel { padding: 28px; }
+  .section { --step-width: 200px; --frame-gap: 96px; }.panel { padding: 28px; }
   .intro h2 { font-size: 40px; line-height: 47px; }.steps { min-height: 152px; }.stepBody { font-size: 15px; }
   .chatAvatar { width: 32px; height: 32px; }.messageRow { gap: 8px; }.chatMessages { gap: 14px; }
   .community { padding-inline: 10px; }
@@ -143,7 +154,7 @@
   .profileDetails dd { font-size: 18px; line-height: 21px; }
 }
 @media (max-width: 1023px) {
-  .section { --pin-top: 64px; --step-width: 23%; }.frame { width: calc(100% - 48px); }
+  .section { --pin-top: 64px; --step-width: 23%; --frame-gap: 48px; }
   .intro h2 { font-size: 36px; line-height: 42px; }.steps { min-height: 171px; }.panel { padding: 24px; }
   .chat { padding: 4px; }.chatMessages { gap: 12px; }.bubble { font-size: 13px; line-height: 17px; }.timestamp { font-size: 11px; }
 }
@@ -156,11 +167,14 @@
 @media (min-width: 1024px) and (max-width: 1199px) and (max-height: 800px) {
   .panel { height: 501px; padding: 16px; }
 }
+/* The pinned frame ends 20px above the screen's bottom edge: iOS 26 Safari
+   turns its toolbar into a solid band when a pinned box crosses the line a
+   few px inside that edge (see TRANSITION_EDGE in app/page.tsx). */
 @media (max-width: 767px) {
   .section { --pin-top: calc(64px + env(safe-area-inset-top, 0px)); --travel: 220svh; }
   .track { min-height: calc(100svh + var(--travel)); }
-  .pin { position: sticky; top: var(--pin-top); height: calc(100svh - var(--pin-top) - 8px); padding: 8px 0 12px; }
-  .frame { width: calc(100% - 32px); max-width: 560px; }
+  .pin { position: sticky; top: var(--pin-top); height: calc(100svh - var(--pin-top) - 20px); padding: 8px 0 12px; }
+  .section { --frame-gap: 32px; --frame-max: 560px; }
   .headingFrame { padding-top: 40px; padding-bottom: 0; }
   .intro p { font-size: 13px; line-height: 18px; margin-bottom: 8px; }
   .intro h2 { font-size: clamp(27px, 7vw, 36px); line-height: 1.15; }
@@ -228,7 +242,7 @@
    760px of page height. Keep native scroll progression enabled: the frame
    budgets its actual remaining space instead of removing the scroll track. */
 @media (min-width: 768px) and (max-height: 759px) and (prefers-reduced-motion: no-preference) {
-  .pin { height: calc(100svh - var(--pin-top) - 8px); }
+  .pin { height: calc(100svh - var(--pin-top) - 20px); }
   .pin > .frame { height: 100%; display: flex; flex-direction: column; }
   .steps { flex-shrink: 0; min-height: 0; }
   .stepBody { font-size: 14px; line-height: 17px; }

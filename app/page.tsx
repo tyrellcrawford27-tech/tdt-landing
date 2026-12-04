@@ -9,6 +9,9 @@ import { LiquidGlassPill, LiquidGlassSurface } from "@/components/LiquidGlass";
 import { HowItWorks, HundredDays, ProgramPricing, LandingFinalCTA } from "@/components/LandingProgram";
 import HeroCarousel, { type HeroSlide } from "@/components/HeroCarousel";
 
+/** Pinned scenes stay this far (px) from the top and bottom of the screen. */
+const TRANSITION_EDGE = 16;
+
 // Hero background rotation. Served files are public/`hero-N.webp` (1900w) plus a
 // `-sm` 1000w variant for phones. The full-res originals they were derived from
 // live in design-assets/hero/, which is gitignored and never deployed — see the
@@ -85,11 +88,18 @@ export default function Home() {
 
   const coachContentRef = useRef<HTMLDivElement>(null);
   const transitionZoneRef = useRef<HTMLDivElement>(null);
-  // The pinned panel grows when its content is taller than the screen (phones,
-  // short laptops), so the pricing card's button is never clipped.
-  const transitionPanelRef = useRef<HTMLDivElement>(null);
-  const [transitionPanelHeight, setTransitionPanelHeight] = useState(0);
-  const [transitionPanelTall, setTransitionPanelTall] = useState(false);
+  // The pricing scene pins a half-width stage (see HowItWorks.module.css .pin
+  // for why it is narrow) that stops TRANSITION_EDGE short of the top
+  // and bottom of the screen: iOS 26 Safari turns its status bar and toolbar
+  // into solid bands whenever a pinned (fixed/sticky) box crosses the line a
+  // few px inside either edge — worst as the toolbar slides back on scroll-up.
+  // The section behind the stage paints the same colour, so the gap is
+  // invisible. When the pricing content fits the stage it is pinned inside it;
+  // when it doesn't (phones, tablets, short laptops) only the light plays on
+  // the pinned stage and the content scrolls up over it.
+  const transitionStageRef = useRef<HTMLDivElement>(null);
+  const transitionContentRef = useRef<HTMLDivElement>(null);
+  const [transitionFits, setTransitionFits] = useState(true);
   const tableRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuCloseRef = useRef<HTMLButtonElement>(null);
@@ -156,23 +166,18 @@ export default function Home() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
-  }, [desktopTransition, transitionPanelHeight]);
+  }, [desktopTransition]);
 
   useEffect(() => {
-    const panel = transitionPanelRef.current;
-    if (!panel || !desktopTransition) return;
-    const measure = () => {
-      setTransitionPanelHeight(panel.offsetHeight);
-      setTransitionPanelTall(panel.offsetHeight > window.innerHeight + 2);
-    };
+    const stage = transitionStageRef.current;
+    const content = transitionContentRef.current;
+    if (!stage || !content || !desktopTransition) return;
+    const measure = () => setTransitionFits(content.offsetHeight <= stage.offsetHeight + 1);
     const observer = new ResizeObserver(measure);
-    observer.observe(panel);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [desktopTransition]);
+    observer.observe(stage);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [desktopTransition, transitionFits]);
 
 
 
@@ -220,7 +225,8 @@ export default function Home() {
     const el = document.getElementById(id);
     if (!el) return;
     const header = document.querySelector('header');
-    const idBias = id === 'pricing' ? -340 : 0;
+    // Pinned pricing: land just after its reveal. Scrolling pricing: its top.
+    const idBias = id === 'pricing' && transitionFits ? -340 : 0;
     const headerOffset = (header?.offsetHeight || 88) + 20 + idBias + extraOffset;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const top = el.getBoundingClientRect().top + window.scrollY - headerOffset;
@@ -514,9 +520,13 @@ export default function Home() {
       </div>
 
       {/* The frosted header keeps its destinations visible while scrolling. */}
-      <header className="fixed z-50 flex h-[64px] lg:h-[98px] w-full items-center justify-center pointer-events-none" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
+      {/* Zero-width box, centred; the pill spills out of it at full size. A
+          full-width fixed header is what iOS 26 Safari would tint its status
+          bar from wherever the header meets the top edge (landscape, iPads,
+          Mac Safari); a zero-width one never is. */}
+      <header className="fixed left-1/2 z-50 flex h-[64px] lg:h-[98px] w-0 items-center justify-center pointer-events-none" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
         <div
-          className="relative isolate grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center pointer-events-auto"
+          className="relative isolate grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center pointer-events-auto"
           onPointerEnter={(e) => {
             if (e.pointerType !== 'mouse') return;
             if (showCompact && applyBtnRef.current && e.clientX >= applyBtnRef.current.getBoundingClientRect().left - 24) return;
@@ -524,15 +534,18 @@ export default function Home() {
           }}
           onPointerLeave={() => setNavHovered(false)}
           style={{
-            width: 'calc(100% - 80px)',
-            maxWidth: showCompact ? '380px' : scrolled ? '960px' : '100%',
+            width: 'calc(100vw - 80px)',
+            maxWidth: showCompact ? '380px' : scrolled ? '960px' : '100vw',
             height: showCompact ? '52px' : scrolled ? '52px' : '60px',
             paddingLeft: showCompact ? '16px' : scrolled ? '20px' : '0px',
             paddingRight: showCompact ? '16px' : scrolled ? '20px' : '0px',
             borderRadius: scrolled || showCompact ? '9999px' : '16px',
             // No backdrop-filter here: it would make this box the backdrop root
             // and the liquid glass layer inside would refract nothing.
-            boxShadow: !(scrolled || showCompact) ? '0 8px 32px rgba(0,0,0,0)' : isDark ? '0 8px 32px rgba(0,0,0,0.22), 0 1px 2px rgba(0,0,0,0.12)' : '0 8px 32px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.05)',
+            // Shadows fall downward only. One that spreads upward reaches into
+            // the iPhone status bar, and iOS 26 Safari then turns that bar
+            // into a solid band.
+            boxShadow: !(scrolled || showCompact) ? '0 14px 26px -14px rgba(0,0,0,0)' : isDark ? '0 14px 26px -14px rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.12)' : '0 14px 26px -14px rgba(0,0,0,0.2), 0 1px 2px rgba(0,0,0,0.05)',
             transition: 'all 0.5s cubic-bezier(0.4,0,0.2,1)',
           }}
         >
@@ -1029,53 +1042,77 @@ export default function Home() {
         <section
           id="pricing-transition"
           ref={transitionZoneRef}
-          className="relative w-full"
+          className="relative w-full overflow-x-clip"
           style={{
-            height: !desktopTransition
-              ? undefined
-              : transitionPanelTall ? `calc(${transitionPanelHeight}px + 32vh)` : '175vh',
+            backgroundColor: panelBg,
+            height: desktopTransition && transitionFits ? '175vh' : undefined,
           }}
         >
-          <div
-            ref={transitionPanelRef}
-            className={desktopTransition ? 'sticky top-0 min-h-screen w-full overflow-x-clip' : 'relative w-full'}
-            style={{ backgroundColor: panelBg }}
-          >
-            <div
-              className="absolute left-1/2 pointer-events-none z-0"
-              style={{
-                top: 'min(50%, 50vh)',
-                width: `${lerp(0, 165, flip)}%`,
-                height: lerp(1, 4, flash),
-                transform: 'translate(-50%, -50%)',
-                background: 'linear-gradient(90deg, transparent, #FFFFFF, transparent)',
-                boxShadow: `0 0 ${lerp(0, 120, flash)}px ${lerp(0, 34, flash)}px rgba(255,238,220,${flash})`,
-                opacity: flip > 0.001 && flip < 0.999 ? 1 : 0,
-              }}
-            />
-            <div
-              className="absolute inset-x-0 top-0 h-screen pointer-events-none z-0"
-              style={{
-                background: 'radial-gradient(ellipse 100% 75% at 50% 50%, #FFFFFF 0%, rgba(255,246,236,0.65) 38%, transparent 78%)',
-                opacity: Math.pow(flash, 1.25),
-                mixBlendMode: 'screen',
-              }}
-            />
-
-            <div
-              className="relative z-10 mx-auto w-full"
-              style={{
-                opacity: transitionActive ? revealEased : 1,
-                transform: transitionActive ? `translateY(${(1 - revealEased) * 16}px)` : 'none',
-                transition: transitionActive
-                  ? 'opacity 140ms cubic-bezier(0.16, 1, 0.3, 1), transform 140ms cubic-bezier(0.16, 1, 0.3, 1)'
-                  : 'none',
-                pointerEvents: !transitionActive || revealEased > 0 ? 'auto' : 'none',
-              }}
-            >
-              <ProgramPricing transition />
-            </div>
-          </div>
+          {(() => {
+            const stageStyle = { top: TRANSITION_EDGE, height: `calc(100svh - ${TRANSITION_EDGE * 2}px)` };
+            const light = (
+              <>
+                <div
+                  className="absolute left-1/2 top-1/2 pointer-events-none z-0"
+                  style={{
+                    // % of the half-width stage, so double: 165% of the screen.
+                    width: `${lerp(0, 330, flip)}%`,
+                    height: lerp(1, 4, flash),
+                    transform: 'translate(-50%, -50%)',
+                    background: 'linear-gradient(90deg, transparent, #FFFFFF, transparent)',
+                    boxShadow: `0 0 ${lerp(0, 120, flash)}px ${lerp(0, 34, flash)}px rgba(255,238,220,${flash})`,
+                    opacity: flip > 0.001 && flip < 0.999 ? 1 : 0,
+                  }}
+                />
+                <div
+                  className="absolute inset-y-0 -left-1/2 -right-1/2 pointer-events-none z-0"
+                  style={{
+                    background: 'radial-gradient(ellipse 100% 75% at 50% 50%, #FFFFFF 0%, rgba(255,246,236,0.65) 38%, transparent 78%)',
+                    opacity: Math.pow(flash, 1.25),
+                    mixBlendMode: 'screen',
+                  }}
+                />
+              </>
+            );
+            const content = (pinned: boolean) => (
+              <div
+                ref={transitionContentRef}
+                className="relative z-10 mx-auto w-full"
+                style={{
+                  // Inside the half-width stage, spill out to the full width.
+                  ...(pinned ? { width: '200%', marginLeft: '-50%' } : null),
+                  opacity: transitionActive ? revealEased : 1,
+                  transform: transitionActive ? `translateY(${(1 - revealEased) * 16}px)` : 'none',
+                  transition: transitionActive
+                    ? 'opacity 140ms cubic-bezier(0.16, 1, 0.3, 1), transform 140ms cubic-bezier(0.16, 1, 0.3, 1)'
+                    : 'none',
+                  pointerEvents: !transitionActive || revealEased > 0 ? 'auto' : 'none',
+                }}
+              >
+                <ProgramPricing transition />
+              </div>
+            );
+            return desktopTransition && transitionFits ? (
+              <div ref={transitionStageRef} className="sticky mx-auto w-1/2" style={stageStyle}>
+                {light}
+                {content(true)}
+              </div>
+            ) : (
+              <>
+                <div
+                  ref={transitionStageRef}
+                  aria-hidden="true"
+                  className="pointer-events-none sticky mx-auto w-1/2"
+                  style={{ ...stageStyle, marginBottom: `calc(-100svh + ${TRANSITION_EDGE * 2}px)` }}
+                >
+                  {light}
+                </div>
+                {/* Room for the light to play before the content arrives. */}
+                {desktopTransition && <div aria-hidden="true" style={{ height: '55svh' }} />}
+                {content(false)}
+              </>
+            );
+          })()}
         </section>
 
         {/* ── FAQ ── */}
