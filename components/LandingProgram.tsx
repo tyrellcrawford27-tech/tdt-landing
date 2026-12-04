@@ -19,9 +19,9 @@ export function HundredDays({ onOpenFilmFaq }: HundredDaysProps) {
     <section id="100-days" aria-labelledby="days-heading" className={`${styles.darkSection} ${styles.daysSection}`}>
       <div className={styles.container}>
         <div className={styles.daysIntro}>
-          <p className={styles.eyebrow}>Remote development</p>
-          <h2 id="days-heading" className={styles.daysHeading}>Control the entire game.</h2>
-          <p className={styles.daysSub}>Making high school athletes the key player on their team in 12 weeks.</p>
+          <p className={styles.eyebrow}>Why remote</p>
+          <h2 id="days-heading" className={styles.daysHeading}>Film-based coaching for real film-led progress.</h2>
+          <p className={styles.daysSub}>In-person training is great for reps and coaching touch, but most growth happens when you’re alone. Film-based coaching keeps your work honest with film review, structure, and direct feedback.</p>
           <a href="#faq-film" onClick={onOpenFilmFaq} className={styles.textLink}>Don&apos;t have film? <span aria-hidden="true">↗</span></a>
         </div>
         <ol className={styles.daysPillars}>

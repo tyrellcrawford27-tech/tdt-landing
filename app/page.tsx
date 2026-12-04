@@ -39,7 +39,7 @@ const SECTION_LABELS: Record<string, string> = {
   '': 'Top',
   'hero': 'Top',
   'how-it-works': 'How it works',
-  '100-days': 'Remote development',
+  '100-days': 'Why remote',
   'coach': 'The coach',
   'difference': 'Difference',
   'pricing': 'Program Details',
@@ -533,16 +533,14 @@ export default function Home() {
           <div className="absolute bottom-0 left-0 right-0 px-6 md:px-[60px] pb-[50px] md:pb-[80px]">
             <LiquidGlassPill className="mb-5 px-4 py-2">
               <span className="text-[12px] md:text-[13px] font-medium leading-none tracking-[-0.005em] text-white/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.25)]">
-                For the most ambitious players
+                Remote development
               </span>
             </LiquidGlassPill>
             <h1 className="text-white text-[clamp(23px,calc((100vw-48px)/11.4),32px)] md:text-[40px] lg:text-[48px] font-medium leading-[1.2] lg:leading-[57px] tracking-[-0.02em] max-w-[1150px] mb-[11px]">
-              Making the game film that
-              <br />
-              takes you to the next level
+              Control the entire game
             </h1>
             <p className="text-[16px] font-normal leading-[1.6] text-white/80 text-pretty max-w-[600px] mb-[24px]">
-              12 weeks of Coach Jaiden Francis breaking down your game film with you and providing drills that you <em>actually</em> need.
+              Making high school athletes the key player on their team in 12 weeks.
             </p>
             <div className="flex flex-wrap items-center gap-x-[22px] gap-y-[16px]">
               <CTAButton href="/apply" className="h-[46px] lg:h-[40px] px-[24px] text-[15px]">
