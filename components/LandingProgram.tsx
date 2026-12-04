@@ -55,10 +55,11 @@ export function ProgramPricing({ transition = false }: { transition?: boolean })
         <div className={styles.priceCard}>
           <div className={styles.priceCardTop}>
             <span>Think Different Training</span>
-            <div className={styles.cardLogo}><TDTLogo letterColor="#1A0F0A" /></div>
+            <div className={styles.cardLogo}><TDTLogo letterColor="#1A0F0A" width={28} height={32} /></div>
           </div>
           <p className={styles.price}>10 seats</p>
           <p className={styles.priceDescription}>Limited to 10 players so coaching stays focused and personal.</p>
+          <p className={styles.includedLabel}>What’s included</p>
           <ul className={styles.inclusions}>
             <li>Access to our coaching app</li>
             <li>Personal game film review with Jaiden</li>

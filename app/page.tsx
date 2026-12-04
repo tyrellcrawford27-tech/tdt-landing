@@ -85,6 +85,10 @@ export default function Home() {
 
   const coachContentRef = useRef<HTMLDivElement>(null);
   const transitionZoneRef = useRef<HTMLDivElement>(null);
+  // The pinned panel grows when its content is taller than the screen (phones,
+  // short laptops), so the pricing card's button is never clipped.
+  const transitionPanelRef = useRef<HTMLDivElement>(null);
+  const [transitionPanelHeight, setTransitionPanelHeight] = useState(0);
   const tableRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuCloseRef = useRef<HTMLButtonElement>(null);
@@ -113,7 +117,8 @@ export default function Home() {
       if (transitionZoneRef.current) {
         const r = transitionZoneRef.current.getBoundingClientRect();
         if (desktopTransition) {
-          const pinnable = Math.max(1, r.height - window.innerHeight);
+          const panelHeight = Math.max(window.innerHeight, transitionPanelRef.current?.offsetHeight ?? 0);
+          const pinnable = Math.max(1, r.height - panelHeight);
           setTp(Math.max(0, Math.min(1, -r.top / pinnable)));
         } else {
           // Mobile uses a compact, non-sticky transition band. Progress is
@@ -137,6 +142,14 @@ export default function Home() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
+  }, [desktopTransition, transitionPanelHeight]);
+
+  useEffect(() => {
+    const panel = transitionPanelRef.current;
+    if (!panel || !desktopTransition) return;
+    const observer = new ResizeObserver(() => setTransitionPanelHeight(panel.offsetHeight));
+    observer.observe(panel);
+    return () => observer.disconnect();
   }, [desktopTransition]);
 
 
@@ -542,7 +555,10 @@ export default function Home() {
               Nobody Can Ignore.
             </h1>
             <p className="text-[16px] font-normal leading-[1.6] text-white/80 text-pretty max-w-[600px] mb-[24px]">
-              Making high school athletes the key player on their team in 12 weeks, so they can compete at their dream college or university.
+              Making high school athletes the key player on their team in 12 weeks, so they
+              {/* Desktop keeps the payoff together on line two; phones wrap naturally. */}
+              <br className="hidden md:inline" />
+              {' '}can compete at their dream college or university.
             </p>
             <div className="flex flex-wrap items-center gap-x-[22px] gap-y-[16px]">
               <CTAButton href="/apply" className="h-[46px] lg:h-[40px] px-[24px] text-[15px]">
@@ -969,10 +985,11 @@ export default function Home() {
           id="pricing-transition"
           ref={transitionZoneRef}
           className="relative w-full"
-          style={{ height: desktopTransition ? '175vh' : undefined }}
+          style={{ height: desktopTransition ? `max(175vh, calc(${transitionPanelHeight}px + 75vh))` : undefined }}
         >
           <div
-            className={desktopTransition ? 'sticky top-0 h-screen w-full overflow-hidden' : 'relative w-full'}
+            ref={transitionPanelRef}
+            className={desktopTransition ? 'sticky top-0 min-h-screen w-full overflow-x-clip' : 'relative w-full'}
             style={{ backgroundColor: panelBg }}
           >
             <div
@@ -1133,7 +1150,7 @@ export default function Home() {
               </div>
               <div className="flex-1 flex items-center justify-center md:justify-end gap-[14px]">
                 <span className="text-[12px] md:text-[14px] font-medium leading-[17px] tracking-[-0.02em] text-[rgba(0,0,0,0.6)]">
-                  thinkdifferenttraining2020@gmail.com
+                  tyrellcrawford27@gmail.com
                 </span>
                 <a
                   href="https://www.instagram.com/thinkdifferent_training/?hl=en"
