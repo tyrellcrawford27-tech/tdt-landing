@@ -537,10 +537,12 @@ export default function Home() {
               </span>
             </LiquidGlassPill>
             <h1 className="text-white text-[clamp(23px,calc((100vw-48px)/11.4),32px)] md:text-[40px] lg:text-[48px] font-medium leading-[1.2] lg:leading-[57px] tracking-[-0.02em] max-w-[1150px] mb-[11px]">
-              Control the entire game
+              Become the Player
+              <br />
+              Nobody Can Ignore.
             </h1>
             <p className="text-[16px] font-normal leading-[1.6] text-white/80 text-pretty max-w-[600px] mb-[24px]">
-              Making high school athletes the key player on their team in 12 weeks.
+              Making high school athletes the key player on their team in 12 weeks, so they can compete at their dream college or university.
             </p>
             <div className="flex flex-wrap items-center gap-x-[22px] gap-y-[16px]">
               <CTAButton href="/apply" className="h-[46px] lg:h-[40px] px-[24px] text-[15px]">
