@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { APPLICATION_SCREENS, EMPTY_APPLICATION, applicationAnswers, screenIsVisible } from '../lib/applicationForm.ts';
+import { APPLICATION_SCREENS, EMPTY_APPLICATION, applicationAnswers, screenIsVisible } from '../lib/applicationFormV7.ts';
 
 const target = new URL(process.env.TDT_APPLY_VERIFY_ORIGIN || 'http://localhost:3000');
 if (!['localhost','127.0.0.1','thinkdifferenttraining.com','www.thinkdifferenttraining.com','tdt-landing.vercel.app'].includes(target.hostname)) {

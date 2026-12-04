@@ -3,39 +3,32 @@ import {
   screenIsVisible, visibleSubFields, type ApplicationField, type ApplicationFormData,
 } from '@/lib/applicationForm';
 
-// Planning estimates, not measured completion times. Reading and the final
-// answer review are included; choosing a call slot is a separate step.
+// Planning estimates, not measured completion times. v8 has no review page;
+// the last answer goes straight to choosing a call slot.
 const FIELD_SECONDS: Partial<Record<ApplicationField, number>> = {
-  full_name: 20, email: 25, phone: 20, biggest_weakness: 20, goal: 20, application_reason: 20,
-  city_state: 25, current_team_school: 20, social_link: 20,
-  guardian_name: 20, guardian_email: 25, guardian_phone: 20,
+  full_name: 10, email: 12, phone: 10, social_link: 8, goal: 6,
 };
-const REVIEW_SECONDS = 45;
-const START_SECONDS = 180;
-// Keep the opening estimate consistent across branches. The longest initial
-// path has 360 seconds of answer weights; scale those into a 135-second budget.
-const ANSWER_WEIGHT_BUDGET = 360;
+const DEFAULT_SECONDS = 5;
+// Pressing "Book my call" on the final screen.
+const FINISH_SECONDS = 4;
+export const APPLICATION_TOTAL_SECONDS = 60;
 
 export function applicationTimeEstimate(form: ApplicationFormData) {
-  let remaining = REVIEW_SECONDS;
+  let remaining = FINISH_SECONDS;
   for (const question of APPLICATION_SCREENS) {
     if (!screenIsVisible(question.key, form)) continue;
     if (question.type === 'group') {
       for (const sub of visibleSubFields(question, form)) {
-        const seconds = FIELD_SECONDS[sub.field] ?? 15;
         const complete = sub.kind === 'radio-grid'
           ? sub.options.includes(form[sub.field])
           : !applicationFieldError(sub.field, form[sub.field]);
-        if (!complete) remaining += seconds;
+        if (!complete) remaining += FIELD_SECONDS[sub.field] ?? DEFAULT_SECONDS;
       }
-    } else {
-      const seconds = FIELD_SECONDS[question.field] ?? 15;
-      if (applicationScreenError(question, form)) remaining += seconds;
+    } else if (applicationScreenError(question, form)) {
+      remaining += FIELD_SECONDS[question.field] ?? DEFAULT_SECONDS;
     }
   }
-  const answerSeconds = Math.max(0, remaining - REVIEW_SECONDS)
-    * (START_SECONDS - REVIEW_SECONDS) / ANSWER_WEIGHT_BUDGET;
-  return { remainingSeconds: REVIEW_SECONDS + answerSeconds, totalSeconds: START_SECONDS };
+  return { remainingSeconds: Math.min(remaining, APPLICATION_TOTAL_SECONDS), totalSeconds: APPLICATION_TOTAL_SECONDS };
 }
 
 export function formatApplicationTime(seconds: number) {

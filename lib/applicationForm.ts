@@ -1,4 +1,8 @@
-/** Shared form content and validation; contains no browser or database code. */
+/**
+ * Shared form content and validation; contains no browser or database code.
+ * v8: the short, low-friction application (contact details, goal, online fit).
+ * v7 and earlier live in their own files so in-progress drafts finish unchanged.
+ */
 export const EMPTY_APPLICATION = {
   full_name: '', goal: '', goal_detail: '', age: '', position: '', years_playing: '',
   current_team_school: '', biggest_weakness: '', city_state: '', email: '', phone: '',
@@ -6,6 +10,7 @@ export const EMPTY_APPLICATION = {
   decision_support: '', guardian_name: '', guardian_phone: '', guardian_email: '',
   guardian_aware: '', guardian_consent: '', investment_readiness: '', heard_about: '',
   heard_about_detail: '', application_reason: '', biggest_weakness_detail: '', application_reason_detail: '',
+  online_fit: '',
 };
 export type ApplicationFormData = typeof EMPTY_APPLICATION;
 export type ApplicationField = keyof ApplicationFormData;
@@ -24,12 +29,14 @@ export type ApplicationScreen = BaseQuestion & (
 export const SELF_SUPPORTED = "I'm deciding for myself";
 export const FILM_DECLINED = "I don't want film coaching right now";
 export const NO_SOCIAL = "I don't have an Instagram or X account";
+export const ONLINE_FIT_YES = 'Yes, online works for me';
+export const ONLINE_FIT_OPTIONS = [ONLINE_FIT_YES, 'I was hoping for in-person'];
 export const FILM_ACCESS_OPTIONS = [
   'Yes, full-game footage', 'Yes, some games/clips', 'Not currently, but I can get it', 'No',
 ];
 export const GOAL_OPTIONS = [
   'Make a team or earn a bigger role', 'Play in college or university',
-  'Play professionally', 'Something else',
+  'Become a starting player', 'Something else',
 ];
 export const IMPROVEMENT_OPTIONS = [
   'Shooting and finishing', 'Ball handling', 'Decision-making and basketball IQ', 'Something else',
@@ -57,39 +64,23 @@ export const APPLICATION_OPTION_LABELS: Record<string, string> = {
 export const APPLICATION_SCREENS: ApplicationScreen[] = [
   { key: 'full_name', section: 'Your details', question: "What's your full name?", field: 'full_name', type: 'text', placeholder: 'Your name', fields: ['athlete_name', 'first_name', 'last_name'] },
   { key: 'age', section: 'Your details', question: 'How old are you?', field: 'age', type: 'number', placeholder: '17', fields: ['age'] },
-  { key: 'contact', section: 'Your details', question: 'Where can we reach you about your application?', subtext: "We'll use these details to contact you about your application and call.", type: 'group', kind: 'contact', fields: ['email', 'phone', 'athlete_email', 'athlete_phone'], subs: [
+  { key: 'contact', section: 'Your details', question: 'Where can we reach you?', subtext: "We'll use these to confirm your call.", type: 'group', kind: 'contact', fields: ['email', 'phone', 'athlete_email', 'athlete_phone'], subs: [
     { field: 'email', kind: 'email', label: 'Email', placeholder: 'you@email.com' },
     { field: 'phone', kind: 'tel', label: 'Phone number', placeholder: '416-555-0123' },
   ] },
   { key: 'social_link', section: 'Your details', question: "What's your Instagram or X handle?", field: 'social_link', type: 'text', placeholder: '@yourusername or a profile link', fields: ['social_link'] },
-  { key: 'city_state', section: 'Your details', question: 'Where are you based?', subtext: 'Your city and province or state help us understand where you play.', field: 'city_state', type: 'location', fields: ['city'] },
   { key: 'goal', section: 'Your goals', question: 'Where would you like basketball to take you?', subtext: 'Choose the goal that matters most to you right now.', field: 'goal', type: 'radio-grid', options: GOAL_OPTIONS, detailField: 'goal_detail', detailOption: 'Something else', detailLabel: 'Tell us the goal you have in mind', detailPlaceholder: 'Tell us what you’re working toward', detailMultiline: true, fields: ['goal'] },
-  { key: 'game', section: 'Your game', question: 'Tell us about your game', type: 'group', kind: 'game', fields: ['position', 'years_playing', 'years_playing_answer', 'current_team', 'current_team_school'], subs: [
-    { field: 'position', kind: 'radio-grid', label: 'What position do you usually play?', options: ['Point Guard', 'Shooting Guard', 'Small Forward', 'Power Forward', 'Center', 'Multiple positions'] },
-    { field: 'years_playing', kind: 'radio-grid', label: 'How long have you played competitively?', options: ["I haven't played competitively yet", 'Less than 1 year', '1 to 2 years', '3 to 4 years', '5+ years'] },
-    { field: 'current_team_school', kind: 'school', label: 'What team or school do you currently play for?', alternative: "I'm not on a team right now" },
-  ] },
-  { key: 'biggest_weakness', section: 'Your game', question: "What's holding your game back right now?", subtext: 'Choose what you’d most like help improving.', field: 'biggest_weakness', type: 'radio-grid', options: IMPROVEMENT_OPTIONS, detailField: 'biggest_weakness_detail', detailOption: 'Something else', detailLabel: 'What would you like help improving?', detailPlaceholder: 'A few words or a recent game example are enough', detailMultiline: true, fields: ['biggest_weakness'] },
-  { key: 'film_access', section: 'Your fit', question: 'Do you have access to footage from your games?', field: 'film_access', type: 'radio-grid', options: FILM_ACCESS_OPTIONS, fields: ['film_access'] },
-  { key: 'application_reason', section: 'Your goals', question: 'Why are you applying right now?', subtext: 'Choose what brought you here today.', field: 'application_reason', type: 'radio-grid', options: APPLICATION_REASON_OPTIONS, detailField: 'application_reason_detail', detailOption: 'Something else', detailLabel: 'What made now feel like the right time?', detailPlaceholder: 'Tell us what brought you here', detailMultiline: true, fields: ['application_reason'] },
-  { key: 'guardian', section: 'Your support', question: 'Who will be involved in deciding whether to join?', subtext: 'Share their contact details so they can be included in the call.', type: 'group', kind: 'parent', fields: ['decision_support', 'parent_name', 'guardian_name', 'parent_phone', 'guardian_phone', 'parent_email', 'guardian_email'], subs: [
-    { field: 'decision_support', kind: 'radio-grid', label: 'Who is supporting your application?', options: ['A parent or guardian', 'Another supporter'] },
-    { field: 'guardian_name', kind: 'text', label: 'Their full name', placeholder: 'Full name' },
-    { field: 'guardian_phone', kind: 'tel', label: 'Their phone number', placeholder: '416-555-0123' },
-    { field: 'guardian_email', kind: 'email', label: 'Their email', placeholder: 'their@email.com' },
-  ] },
-  { key: 'guardian_aware', section: 'Your support', question: "Have you told your parent or supporter you're applying?", subtext: 'This helps us understand where you are in the conversation.', field: 'guardian_aware', type: 'choice', options: ['Yes', 'Not yet'], fields: ['parent_aware', 'guardian_aware', 'guardian_consent'] },
-  { key: 'heard_about', section: 'How you found us', question: 'How did you hear about us?', field: 'heard_about', type: 'radio-grid', options: REFERRAL_OPTIONS, detailField: 'heard_about_detail', detailOption: 'Something else', detailLabel: 'Where did you hear about us?', detailPlaceholder: 'Tell us where', fields: ['heard_about'] },
+  { key: 'online_fit', section: 'The program', question: 'Think Different is a fully online program. Does that work for you?', subtext: 'Coaching happens remotely through our app: film review, feedback and calls. There are no in-person sessions.', field: 'online_fit', type: 'choice', options: ONLINE_FIT_OPTIONS, fields: ['online_fit'] },
 ];
 
 export function isMinor(form: Pick<ApplicationFormData, 'age'>): boolean {
   return !form.age || Number(form.age) < 18;
 }
-export function needsSupporter(form: Pick<ApplicationFormData, 'age' | 'decision_support'>): boolean {
-  return !form.age || Number(form.age) < 20;
+/** v8 does not collect parent or supporter details; they join on the call. */
+export function needsSupporter(_form: Pick<ApplicationFormData, 'age' | 'decision_support'>): boolean {
+  return false;
 }
-export function screenIsVisible(key: string, form: ApplicationFormData): boolean {
-  if (key === 'guardian' || key === 'guardian_aware') return needsSupporter(form);
+export function screenIsVisible(_key: string, _form: ApplicationFormData): boolean {
   return true;
 }
 export function visibleSubFields(question: ApplicationScreen, form: ApplicationFormData): SubField[] {
@@ -266,26 +257,14 @@ export function firstIncompleteApplicationScreen(form: ApplicationFormData): num
   return index < 0 ? APPLICATION_SCREENS.length + 1 : index + 1;
 }
 
-/** Preserve existing canonical columns and keep new qualification answers distinct. */
+/** Write only what v8 asks; earlier-version columns stay empty on these rows. */
 export function applicationAnswers(form: ApplicationFormData): Record<string, string | number | null> {
   const [firstName, ...lastName] = form.full_name.trim().split(/\s+/);
-  const supporter = needsSupporter(form);
-  const goal = presetAnswer(form, 'goal');
   return {
     athlete_name: form.full_name.trim(), first_name: firstName || '', last_name: lastName.join(' '),
-    age: form.age ? Number(form.age) : null, city: form.city_state,
+    age: form.age ? Number(form.age) : null,
     email: form.email.trim(), athlete_email: form.email.trim(), phone: form.phone, athlete_phone: form.phone,
-    position: form.position, years_playing: form.years_playing ? (form.years_playing.startsWith('Less') ? 0 : Number(form.years_playing.match(/\d+/)?.[0] ?? 0)) : null,
-    years_playing_answer: form.years_playing, current_team: form.current_team_school, current_team_school: form.current_team_school,
-    biggest_weakness: presetAnswer(form, 'biggest_weakness'), goal, social_link: form.social_link,
-    film_access: form.film_access, application_reason: presetAnswer(form, 'application_reason'),
-    heard_about: presetAnswer(form, 'heard_about'),
-    decision_support: supporter ? form.decision_support : null,
-    parent_name: supporter ? form.guardian_name : null, guardian_name: supporter ? form.guardian_name : null,
-    parent_phone: supporter ? form.guardian_phone : null, guardian_phone: supporter ? form.guardian_phone : null,
-    parent_email: supporter ? form.guardian_email.trim() : null, guardian_email: supporter ? form.guardian_email.trim() : null,
-    parent_aware: supporter ? form.guardian_aware : null, guardian_aware: supporter ? form.guardian_aware : null,
-    guardian_consent: isMinor(form) && form.guardian_aware === 'Yes' && form.guardian_consent === 'Yes' ? 'Yes' : null,
+    social_link: form.social_link, goal: presetAnswer(form, 'goal'), online_fit: form.online_fit,
   };
 }
 
@@ -307,9 +286,6 @@ export function applicationSubmissionError(form: ApplicationFormData): { key: st
     if (!screenIsVisible(question.key, form)) continue;
     const error = applicationScreenError(question, form);
     if (error) return { key: question.key, message: error.message };
-  }
-  if (isMinor(form) && (form.guardian_aware !== 'Yes' || form.guardian_consent !== 'Yes')) {
-    return { key: 'guardian_aware', message: 'Before submitting, ask your parent or legal guardian to review your application and the terms with you.' };
   }
   return null;
 }

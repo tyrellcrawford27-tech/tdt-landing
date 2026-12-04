@@ -6,6 +6,7 @@ export const EMPTY_APPLICATION = {
   decision_support: '', guardian_name: '', guardian_phone: '', guardian_email: '',
   guardian_aware: '', guardian_consent: '', investment_readiness: '', heard_about: '',
   heard_about_detail: '', application_reason: '', biggest_weakness_detail: '', application_reason_detail: '',
+  online_fit: '', // v8 field; never asked or written by this version
 };
 import type { ApplicationFormData, ApplicationField, SubField, ApplicationScreen } from '@/lib/applicationForm';
 export type { ApplicationFormData, ApplicationField, SubField, ApplicationScreen };

@@ -19,11 +19,13 @@ import {
 import * as currentForm from '@/lib/applicationForm';
 import * as v5Form from '@/lib/applicationFormV5';
 import * as v6Form from '@/lib/applicationFormV6';
+import * as v7Form from '@/lib/applicationFormV7';
 import type { ApplicationFormData as FormData, ApplicationScreen as Q, ApplicationField } from '@/lib/applicationForm';
 import styles from './application.module.css';
 import { applicationTimeEstimate as currentTimeEstimate, formatApplicationTime } from '@/lib/applicationTime';
 import { applicationTimeEstimate as v5TimeEstimate } from '@/lib/applicationTimeV5';
 import { applicationTimeEstimate as v6TimeEstimate } from '@/lib/applicationTimeV6';
+import { applicationTimeEstimate as v7TimeEstimate } from '@/lib/applicationTimeV7';
 import { createProgressQueue } from '@/lib/progressQueue';
 import Cal, { getCalApi } from '@calcom/embed-react';
 
@@ -222,6 +224,7 @@ const EMPTY_NUDGES: Partial<Record<ApplicationField, string[]>> = {
   investment_readiness: ['What would help you feel ready?', 'Choose the answer that feels right', 'PICK WHAT FITS.'],
   heard_about: ['How did you find us?', 'Pick the closest answer', 'HOW DID YOU HEAR ABOUT US?!'],
   heard_about_detail: ['Tell us where', 'A few words is enough', 'WHERE DID YOU FIND US?!'],
+  online_fit: ['Pick one', 'Does online work for you?', 'PICK ONE. YES OR NO.'],
 };
 
 const INVALID_NUDGES: Partial<Record<ApplicationField, string[]>> = {
@@ -240,7 +243,7 @@ const INVALID_NUDGES: Partial<Record<ApplicationField, string[]>> = {
   heard_about_detail: ['Tell us where you heard about us', 'A few real words please', 'WHERE DID YOU FIND US?!'],
 };
 
-function personalityNudge(problem: { field: ApplicationField; message: string }, form: FormData, attempt: number, version: 5 | 6 | 7): string {
+function personalityNudge(problem: { field: ApplicationField; message: string }, form: FormData, attempt: number, version: 5 | 6 | 7 | 8): string {
   if (version >= 6 && ['heard_about', 'heard_about_detail', 'goal', 'goal_detail', 'biggest_weakness', 'biggest_weakness_detail', 'social_link', 'application_reason', 'application_reason_detail'].includes(problem.field)) return problem.message;
   if (problem.message.includes('respectful')) {
     const respectNudges = ['Keep it respectful', 'Seriously. Clean it up.', 'WRITE A REAL BASKETBALL ANSWER.'];
@@ -259,15 +262,18 @@ function personalityNudge(problem: { field: ApplicationField; message: string },
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
-function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7; onStartNew: () => void }) {
+function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7 | 8; onStartNew: () => void }) {
   const DRAFT_VERSION = version;
-  const questionOrder = version === 5 ? 'contact-second' : version === 6 ? 'shortened-v6-four-options' : 'shortened-v7-referral';
+  const questionOrder = version === 5 ? 'contact-second' : version === 6 ? 'shortened-v6-four-options' : version === 7 ? 'shortened-v7-referral' : 'short-v8-online';
+  // v8 is the low-friction form: the last answer submits and goes straight to
+  // booking. Older drafts keep their review page.
+  const skipReview = version >= 8;
   const {
     EMPTY_APPLICATION: EMPTY, APPLICATION_SCREENS, applicationAnswers: progressAnswers,
     normalizeApplicationDraft, firstIncompleteApplicationScreen, screenIsVisible, visibleSubFields,
     applicationScreenError, applicationSubmissionError, isMinor, needsSupporter,
-  } = version === 5 ? v5Form : version === 6 ? v6Form : currentForm;
-  const applicationTimeEstimate = version === 5 ? v5TimeEstimate : version === 6 ? v6TimeEstimate : currentTimeEstimate;
+  } = version === 5 ? v5Form : version === 6 ? v6Form : version === 7 ? v7Form : currentForm;
+  const applicationTimeEstimate = version === 5 ? v5TimeEstimate : version === 6 ? v6TimeEstimate : version === 7 ? v7TimeEstimate : currentTimeEstimate;
   const estimatedMinutes = Math.ceil(applicationTimeEstimate(EMPTY).totalSeconds / 60);
   const searchParams = useSearchParams();
   const claimsEarlyPricing = searchParams.get('early_pricing') === 'true';
@@ -421,11 +427,14 @@ function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7; onStartNe
           // instead of trusting the index.
           resumeScreenRef.current = firstIncompleteApplicationScreen(restored);
         }
+        // Without a review page, a finished-but-unsubmitted draft resumes on its
+        // last question, where the submit button is.
+        if (skipReview && resumeScreenRef.current >= REVIEW) resumeScreenRef.current = TOTAL;
       } else {
         dropKey(DRAFT_KEY_STORAGE);
       }
     } catch {}
-  }, [questions, REVIEW, DRAFT_VERSION, questionOrder, normalizeApplicationDraft, firstIncompleteApplicationScreen, screenIsVisible]);
+  }, [questions, REVIEW, TOTAL, skipReview, DRAFT_VERSION, questionOrder, normalizeApplicationDraft, firstIncompleteApplicationScreen, screenIsVisible]);
 
   // The application form itself is done, but booking the call is a required
   // part of finishing — not a follow-up. On mount, if this browser finished
@@ -734,6 +743,7 @@ function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7; onStartNe
     void enqueueProgress(q, true, form);
     if (editingReview) { setEditingReview(false); goTo(REVIEW); return; }
     const nextIndex = questions.findIndex((item, index) => index >= screen && screenIsVisible(item.key, form));
+    if (nextIndex < 0 && skipReview) { await handleSubmit(); return; }
     goTo(nextIndex < 0 ? REVIEW : nextIndex + 1);
   };
   const retreat = () => {
@@ -840,7 +850,7 @@ function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7; onStartNe
         <CTAButton onClick={advance} className="h-[42px] px-[22px] text-[15px] font-normal mt-[10px]">
           Let&apos;s Begin
         </CTAButton>
-        <p aria-label={`Estimated application time: ${estimatedMinutes} minutes`} style={{ ...text(12, 400, 'rgba(0,0,0,0.4)'), margin: 0, display: 'flex', alignItems: 'center', gap: 5, lineHeight: '18px' }}>
+        <p aria-label={`Estimated application time: ${estimatedMinutes} ${estimatedMinutes === 1 ? 'minute' : 'minutes'}`} style={{ ...text(12, 400, 'rgba(0,0,0,0.4)'), margin: 0, display: 'flex', alignItems: 'center', gap: 5, lineHeight: '18px' }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
@@ -878,7 +888,7 @@ function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7; onStartNe
               Your answers are saved. Choose a time to talk.
             </p>
             <p style={{ ...text(15, 400, 'rgba(0,0,0,0.45)'), lineHeight: 1.5, margin: 0 }}>
-              The call is the last step in your application. We&apos;ll talk through your goals, how the coaching works and whether it&apos;s a good fit. {needsSupporter(form) ? 'Choose a time your parent or supporter can join too.' : 'Choose a time that works for you.'}
+              The call is the last step in your application. We&apos;ll talk through your goals, how the coaching works and whether it&apos;s a good fit. {needsSupporter(form) || (skipReview && isMinor(form)) ? 'Choose a time your parent or supporter can join too.' : 'Choose a time that works for you.'}
             </p>
           </div>
 
@@ -1082,13 +1092,15 @@ const choose = (field: ApplicationField, value: string) => {
   );
 
   const timeEstimate = applicationTimeEstimate(form);
-  const almostThere = timeEstimate.remainingSeconds <= 60;
+  // v8 is under a minute end to end, so it needs a lower "almost there" line.
+  const almostThere = timeEstimate.remainingSeconds <= (skipReview ? 15 : 60);
   const timeLabel = allAnswered ? 'Complete. Thank you' : almostThere ? 'Almost there!!' : formatApplicationTime(timeEstimate.remainingSeconds);
   const q = questions[screen - 1];
   const ordinal = visibleQuestions.findIndex(item => item.key === q.key) + 1;
   const isFirst = ordinal === 1;
   const isLast = ordinal === visibleQuestions.length;
-  const progress = ((ordinal - 1) / (visibleQuestions.length + 2)) * 100;
+  // Remaining steps after the questions: review (older versions) and the call.
+  const progress = ((ordinal - 1) / (visibleQuestions.length + (skipReview ? 1 : 2))) * 100;
   const fieldProps = (field: ApplicationField) => ({
     id: `field-${field}`,
     name: field,
@@ -1159,6 +1171,11 @@ const choose = (field: ApplicationField, value: string) => {
                 value={form[q.detailField]} onChange={set(q.detailField)} placeholder={q.detailPlaceholder} />
             ) : standardInput(q.detailField, 'text', q.key === 'goal' ? 'A few words are enough' : 'Tell us where')}
           </label>
+        )}
+        {q.key === 'online_fit' && form.online_fit && form.online_fit !== currentForm.ONLINE_FIT_YES && (
+          <p className={styles.notice}>
+            No problem. You can still book a call and ask us anything about how the online coaching works.
+          </p>
         )}
         {q.key === 'guardian_aware' && form.guardian_aware === 'Not yet' && (
           <p className={styles.notice}>
@@ -1250,14 +1267,16 @@ const choose = (field: ApplicationField, value: string) => {
               {!almostThere && 'Approx. '}<span key={timeLabel} className={styles.timeValue}>{timeLabel}</span>{!almostThere && ' left'}
             </p>
           </div>
+          {isLast && skipReview && error && <p role="alert" className={styles.error}>{error}</p>}
           {progressSaveFailed && <p role="status" className={styles.saveNotice}>Connection interrupted. Retrying your save. Your draft is also stored on this browser when storage is available.</p>}
           <div className={styles.navigation}>
             {!isFirst && <GoBackButton onClick={retreat} />}
-            <CTAButton onClick={advance} disabled={checkingEmail || !visible}
+            <CTAButton onClick={advance} disabled={checkingEmail || submitting || !visible}
               className={`${styles.navigationButton} flex-1 font-normal tracking-[-0.02em]`}>
-              {checkingEmail ? 'Checking…' : editingReview ? 'Save changes' : isLast ? 'Review answers' : 'Continue'}
+              {checkingEmail ? 'Checking…' : submitting ? 'Submitting…' : editingReview ? 'Save changes' : isLast ? (skipReview ? 'Book my call' : 'Review answers') : 'Continue'}
             </CTAButton>
           </div>
+          {isLast && skipReview && legalLinks}
         </div>
       </div>
     </main>
@@ -1265,7 +1284,7 @@ const choose = (field: ApplicationField, value: string) => {
 }
 
 export default function ApplyPage() {
-  const [experience, setExperience] = useState<4 | 5 | 6 | 7 | null>(null);
+  const [experience, setExperience] = useState<4 | 5 | 6 | 7 | 8 | null>(null);
   useEffect(() => {
     const version = applicationExperienceVersion(
       readFresh(STORAGE_KEY, DRAFT_TTL_MS),

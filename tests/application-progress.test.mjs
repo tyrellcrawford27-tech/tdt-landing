@@ -34,7 +34,8 @@ const {
 const { GET: bookingStatus } = await import('../app/api/apply/booking-status/route.ts');
 const { createProgressQueue } = await import('../lib/progressQueue.ts');
 const v6 = await import('../lib/applicationFormV6.ts');
-const v7 = await import('../lib/applicationForm.ts');
+const v7 = await import('../lib/applicationFormV7.ts');
+const v8 = await import('../lib/applicationForm.ts');
 let rows, beforeWrite;
 const clone = value => structuredClone(value);
 class Query {
@@ -106,7 +107,7 @@ test('v4 and v5 clients retain their own question ordering and reject unsupporte
   assert.equal(rows[1].current_question_key, 'contact');
   assert.equal(rows[1].current_question_number, 2);
   assert.equal(rows[1].total_questions, 16);
-  for (const invalid of [{form_version: 8}, {form_version: '5'}, {form_version: null}, {form_version: 4, question_key: 'film_readiness'}, {form_version: 5, question_key: 'made-up'}]) {
+  for (const invalid of [{form_version: 9}, {form_version: '5'}, {form_version: null}, {form_version: 4, question_key: 'film_readiness'}, {form_version: 5, question_key: 'made-up'}]) {
     assert.equal((await post(save, {...body(), ...invalid})).status, 400);
   }
   assert.equal(rows.length, 2);
@@ -124,7 +125,7 @@ test('an old browser tab cannot downgrade a newer draft even with a later revisi
 });
 
 test('existing applications keep their original questions; only fresh starts use the new flow', () => {
-  assert.equal(applicationExperienceVersion(null, null), 7);
+  assert.equal(applicationExperienceVersion(null, null), 8);
   for (const version of [undefined, null, 3, 4]) {
     assert.equal(applicationExperienceVersion({version}, null), 4);
     assert.equal(applicationExperienceVersion(null, {version}), 4);
@@ -627,7 +628,68 @@ test('all four referral cards save and submit their exact answer, including cust
     assert.equal(restored.heard_about,'Something else');
     assert.equal(restored.heard_about_detail,'A local basketball camp');
   }
-  const {applicationTimeEstimate:estimate} = await import('../lib/applicationTime.ts');
+  const {applicationTimeEstimate:estimate} = await import('../lib/applicationTimeV7.ts');
   assert.equal(estimate(v7.EMPTY_APPLICATION).remainingSeconds,180);
   assert.equal(estimate(validV7()).remainingSeconds,45);
+});
+
+const validV8 = (overrides = {}) => ({
+  ...v8.EMPTY_APPLICATION,
+  full_name: 'Example Player', age: '16', email: 'applicant@example.com', phone: '416-555-0123',
+  social_link: '@applicant', goal: 'Play in college or university', online_fit: v8.ONLINE_FIT_YES,
+  ...overrides,
+});
+
+test('v8 asks six questions for every age and submits straight to booking', async () => {
+  assert.equal(applicationExperienceVersion(null, null), 8);
+  assert.equal(applicationExperienceVersion({version: 8}, null), 8);
+  assert.equal(applicationExperienceVersion({version: 7}, null), 7);
+  for (const age of ['13', '17', '19', '25']) {
+    rows = [];
+    const form = validV8({age});
+    const answers = v8.applicationAnswers(form);
+    const ordered = applicationQuestions(8, answers);
+    assert.deepEqual(ordered.map(q => q.key), ['full_name', 'age', 'contact', 'social_link', 'goal', 'online_fit']);
+    assert.equal(v8.applicationSubmissionError(form), null);
+    const key = randomUUID();
+    for (const q of ordered) {
+      assert.equal((await post(save, {...body(key, q.number, q.key), form_version: 8, answers, completed: true})).status, 200);
+    }
+    assert.equal(rows[0].total_questions, 6);
+    assert.equal(rows[0].online_fit, v8.ONLINE_FIT_YES);
+    assert.equal(rows[0].current_question_key, 'online_fit');
+    assert.equal((await post(submit, {...answers, draft_key: key, form_version: 8})).status, 200);
+    assert.equal(rows[0].application_state, 'submitted');
+    assert.equal(rows[0].form_version, 8);
+    assert.equal(rows[0].social_link, '@applicant');
+    assert.equal(rows[0].online_fit, v8.ONLINE_FIT_YES);
+    for (const unasked of ['city', 'position', 'guardian_email', 'heard_about', 'film_access']) assert.equal(rows[0][unasked], undefined);
+  }
+});
+
+test('v8 requires an Instagram or X handle, accepts in-person answers, and requires each question', async () => {
+  assert.ok(v8.applicationSubmissionError(validV8({social_link: "I don't have Instagram"})));
+  assert.equal(v8.applicationSubmissionError(validV8({social_link: 'https://x.com/applicant'})), null);
+  assert.equal(v8.APPLICATION_SCREENS.find(q => q.key === 'social_link').alternative, undefined);
+  assert.equal(v8.applicationSubmissionError(validV8({online_fit: 'I was hoping for in-person'})), null);
+  for (const missing of ['full_name', 'age', 'email', 'phone', 'social_link', 'goal', 'online_fit']) {
+    assert.ok(v8.applicationSubmissionError(validV8({[missing]: ''})), missing);
+    assert.equal((await post(submit, {...v8.applicationAnswers(validV8({[missing]: ''})), form_version: 8})).status, 400, missing);
+  }
+  assert.ok(v8.applicationSubmissionError(validV8({online_fit: 'Maybe'})));
+  assert.ok(v8.applicationSubmissionError(validV8({social_link: 'not a handle!'})));
+  const {applicationTimeEstimate: estimate} = await import('../lib/applicationTime.ts');
+  assert.equal(estimate(v8.EMPTY_APPLICATION).totalSeconds, 60);
+  assert.ok(estimate(validV8()).remainingSeconds < estimate(v8.EMPTY_APPLICATION).remainingSeconds);
+});
+
+test('a v7 draft cannot be finished by the v8 form, and v7 still submits as v7', async () => {
+  const key = randomUUID();
+  await post(save, {...body(key, 1, 'goal'), form_version: 7, answers: v7.applicationAnswers(validV7())});
+  const before = clone(rows[0]);
+  assert.equal((await (await post(save, {...body(key, 2, 'online_fit'), form_version: 8, answers: v8.applicationAnswers(validV8())})).json()).refresh_required, true);
+  assert.equal((await post(submit, {...v8.applicationAnswers(validV8()), draft_key: key, form_version: 8})).status, 409);
+  assert.deepEqual(rows[0], before);
+  assert.equal((await post(submit, {...v7.applicationAnswers(validV7()), draft_key: key, form_version: 7})).status, 200);
+  assert.equal(rows[0].form_version, 7);
 });
