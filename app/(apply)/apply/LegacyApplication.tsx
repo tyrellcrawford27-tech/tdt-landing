@@ -1133,7 +1133,7 @@ function ApplyPageInner({ onStartNew }: { onStartNew: () => void }) {
       <Link
         href="/"
         aria-label="Back to website"
-        style={{ position: 'fixed', top: 20, left: 24, ...text(13, 400, 'rgba(0,0,0,0.32)'), textDecoration: 'none', letterSpacing: '0.01em', zIndex: 50 }}
+        style={{ position: 'fixed', top: 'calc(20px + env(safe-area-inset-top, 0px))', left: 24, ...text(13, 400, 'rgba(0,0,0,0.32)'), textDecoration: 'none', letterSpacing: '0.01em', zIndex: 50 }}
       >
         ← Learn More
       </Link>
@@ -1509,7 +1509,7 @@ function ApplyPageInner({ onStartNew }: { onStartNew: () => void }) {
       `}</style>
 
       {/* Progress bar */}
-      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 3, background: 'rgba(0,0,0,0.07)', zIndex: 50 }}>
+      <div style={{ position: 'fixed', top: 'env(safe-area-inset-top, 0px)', left: 0, right: 0, height: 3, background: 'rgba(0,0,0,0.07)', zIndex: 50 }}>
         <div style={{ height: '100%', background: TERRA, width: `${progress}%`, transition: 'width 0.4s ease' }} />
       </div>
 
@@ -1517,7 +1517,7 @@ function ApplyPageInner({ onStartNew }: { onStartNew: () => void }) {
       <Link
         href="/"
         aria-label="Back to website"
-        style={{ position: 'fixed', top: 20, left: 24, ...text(13, 400, 'rgba(0,0,0,0.32)'), textDecoration: 'none', letterSpacing: '0.01em', zIndex: 50 }}
+        style={{ position: 'fixed', top: 'calc(20px + env(safe-area-inset-top, 0px))', left: 24, ...text(13, 400, 'rgba(0,0,0,0.32)'), textDecoration: 'none', letterSpacing: '0.01em', zIndex: 50 }}
       >
         ← Learn More
       </Link>

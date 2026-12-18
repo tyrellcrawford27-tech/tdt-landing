@@ -297,34 +297,12 @@ export default function Home() {
   const isDark = desktopTransition
     ? tt < 0.5
     : !['pricing', 'faq', 'apply-cta'].includes(activeSection);
-  const CHROME_STEPS = 16;
-  const ttStepped = Math.round(tt * CHROME_STEPS) / CHROME_STEPS;
-  const chromeSurface = desktopTransition
-    ? `rgb(${lerp(0,251,ttStepped)},${lerp(0,246,ttStepped)},${lerp(0,242,ttStepped)})`
-    : tp > 0 ? `rgb(${lerp(0,251,tt)},${lerp(0,246,tt)},${lerp(0,242,tt)})` : isDark ? '#000000' : '#FBF6F2';
   const panelBg = `rgb(${lerp(0, 251, tt)},${lerp(0, 246, tt)},${lerp(0, 242, tt)})`;
   const transitionActive = desktopTransition || tp > 0;
 
-  useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chromeSurface);
-    // iOS 26 Safari ignores theme-color and paints its status bar (and the
-    // overscroll at either end) with the document's own background, so
-    // <html> and <body> both carry the colour of the section on screen — the
-    // same approach as the coach app's ThemeColorSync.
-    const root = document.documentElement;
-    root.style.setProperty('--page-surface', chromeSurface);
-    root.style.backgroundColor = chromeSurface;
-    document.body.style.backgroundColor = chromeSurface;
-  }, [chromeSurface]);
-
-  // Hand the chrome back on the way out. /apply declares its own cream, but
-  // inline colours left on <html>/<body> would outrank it.
-  useEffect(() => () => {
-    const root = document.documentElement;
-    root.style.removeProperty('--page-surface');
-    root.style.removeProperty('background-color');
-    document.body.style.removeProperty('background-color');
-  }, []);
+  // No chrome colour follows the scroll: iOS 26 Safari tints its bars from
+  // html/body, which carry this page's fixed --chrome-bg (black) from the
+  // server HTML. See CONTRIBUTING-SAFARI.md.
 
   const navRestShadow = '0 1px 2px rgba(0,0,0,0.85), 0 2px 14px rgba(0,0,0,0.55)';
   const navTextStyle = {
@@ -374,12 +352,31 @@ export default function Home() {
   };
 
   return (
-    <div className="relative min-h-screen">
+    <div className="relative min-h-dvh">
 
       {/* ── Film grain overlay ── */}
       <FilmGrain />
 
       {/* ── Mobile frosted-glass menu ── */}
+      {/* The dim is its own EMPTY layer (an rgba colour + blur, nothing inside):
+          iOS 26 Safari samples whatever fixed box touches the top and bottom
+          edges for its bars. The menu sits in a transparent layer above it.
+          See CONTRIBUTING-SAFARI.md. */}
+      <div
+        aria-hidden="true"
+        className={`fixed inset-0 z-[100] lg:hidden ${menuOpen ? 'visible opacity-100' : 'invisible opacity-0'}`}
+        style={{
+          display: menuOpen || menuDisplayed ? 'block' : 'none',
+          background: menuOpen
+            ? 'radial-gradient(circle at 18% 12%, rgba(255,255,255,0.14), transparent 36%), radial-gradient(circle at 82% 78%, rgba(179,73,41,0.16), transparent 42%), rgba(5,4,3,0.36)'
+            : 'transparent',
+          transition: menuOpen
+            ? 'opacity 300ms, visibility 0s'
+            : 'opacity 300ms, visibility 0s 300ms',
+          backdropFilter: 'blur(30px) saturate(0.72)',
+          WebkitBackdropFilter: 'blur(30px) saturate(0.72)',
+        }}
+      />
       <div
         id="mobile-menu"
         role="dialog"
@@ -391,29 +388,19 @@ export default function Home() {
         inert={!menuOpen}
         aria-hidden={!menuOpen}
         // Closed, the overlay is display:none (see menuDisplayed and openMenu).
-        className={`fixed inset-0 z-[100] flex flex-col overflow-hidden lg:hidden ${menuOpen ? 'visible opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 z-[101] flex flex-col overflow-hidden lg:hidden ${menuOpen ? 'visible opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'}`}
         style={{
           display: menuOpen || menuDisplayed ? 'flex' : 'none',
-          backgroundColor: menuOpen ? 'rgba(5,4,3,0.36)' : 'transparent',
           // Visible at once on open (so focus can move in), hidden only after
-          // the fade-out on close.
+          // the fade-out on close. Transparent: the dim is the layer above.
           transition: menuOpen
-            ? 'opacity 300ms, background-color 300ms, visibility 0s'
-            : 'opacity 300ms, background-color 300ms, visibility 0s 300ms',
-          backdropFilter: 'blur(30px) saturate(0.72)',
-          WebkitBackdropFilter: 'blur(30px) saturate(0.72)',
+            ? 'opacity 300ms, visibility 0s'
+            : 'opacity 300ms, visibility 0s 300ms',
           overscrollBehavior: 'contain',
           paddingTop: 'calc(10px + env(safe-area-inset-top))',
         }}
         onClick={() => setMenuOpen(false)}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background: 'radial-gradient(circle at 18% 12%, rgba(255,255,255,0.14), transparent 36%), radial-gradient(circle at 82% 78%, rgba(179,73,41,0.16), transparent 42%)',
-          }}
-        />
 
         {/* The warm glass sheet keeps the menu itself crisp while the live page
             remains visible as a soft, cinematic field around it. */}
@@ -574,7 +561,7 @@ export default function Home() {
       <main className="flex w-full flex-col">
 
         {/* ── Hero ── */}
-        <section className="relative w-full min-h-screen bg-black" style={{ minHeight: 'max(720px, 100svh)' }}>
+        <section className="relative w-full min-h-dvh bg-black" style={{ minHeight: 'max(720px, 100svh)' }}>
           {/* Background carousel */}
           <HeroCarousel slides={HERO_SLIDES} />
           {/* A directional scrim keeps the longer copy legible over every
