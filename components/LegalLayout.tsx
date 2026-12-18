@@ -8,7 +8,7 @@ export function LegalLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-dvh bg-black text-white">
       <div className="mx-auto w-full max-w-[720px] px-6 md:px-0 py-[60px] md:py-[90px]">
         <Link
           href="/"

@@ -5,9 +5,9 @@
   --foreground: #171717;
   --brand-terra: #B34929;
   --ink-warm: #1A0F0A;
-  /* The cream the apply flow and dashboard are built on. Kept in step by hand
-     with the themeColor in those routes' layout.tsx — a viewport export only
-     accepts a literal, so it can't read this. */
+  /* The cream the apply flow is built on. Kept in step by hand with
+     CHROME_BG in app/(apply)/layout.tsx — a viewport export only accepts a
+     literal, so it can't read this. */
   --surface-light: #FBF6F2;
   --menu-glass-start: rgba(251, 246, 242, 0.98);
   --menu-glass-end: rgba(239, 231, 225, 0.94);
@@ -41,24 +41,31 @@ a, button {
   touch-action: manipulation;
 }
 
+/* THE bar colour. iOS 26 Safari tints its status bar and floating bottom bar
+   from the html/body background, so both carry --chrome-bg: set per page
+   family on <html> by the server (components/RootDocument.tsx), black on home,
+   cream on /apply, and never changed on scroll or after load.
+   See CONTRIBUTING-SAFARI.md. */
+html,
 body {
-  /* --page-surface lets a route drive what shows in the iOS overscroll
-     rubber-band. The landing page animates it across its dark→light flip so a
-     pull past either end reveals the colour actually at that end of the page,
-     rather than the theme default. Unset everywhere else. */
-  background: var(--page-surface, var(--background));
+  background-color: var(--chrome-bg, var(--background));
+}
+
+body {
   color: var(--foreground);
   font-family: "PP Neue Montreal", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   overflow-x: clip;
 }
 
-/* Routes that render a light surface (the apply flow, the dashboard) opt <body>
-   out of the near-black default. Without this the page's own cream stops at the
-   content box and iOS shows black in the overscroll rubber-band and under the
-   status bar — a hard band across the top instead of one continuous surface.
-   Those routes also declare a matching theme-color; both are needed. */
-body:has([data-surface='light']) {
-  background: var(--surface-light);
+/* iOS zooms the page into any field under 16px when it gets focus. No
+   scale cap pins the viewport (people can pinch-zoom), so on touch
+   screens every text field is at least 16px. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 /* Hero headline: plain white on phones (the gradient's dark tail read as a

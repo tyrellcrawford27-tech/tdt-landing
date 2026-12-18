@@ -820,7 +820,7 @@ function ApplyPageInner({ version, onStartNew }: { version: 5 | 6 | 7 | 8; onSta
       <Link
         href="/"
         aria-label="Back to website"
-        style={{ position: 'fixed', top: 20, left: 24, ...text(13, 400, 'rgba(0,0,0,0.32)'), textDecoration: 'none', letterSpacing: '0.01em', zIndex: 50 }}
+        style={{ position: 'fixed', top: 'calc(20px + env(safe-area-inset-top, 0px))', left: 24, ...text(13, 400, 'rgba(0,0,0,0.32)'), textDecoration: 'none', letterSpacing: '0.01em', zIndex: 50 }}
       >
         ← Learn More
       </Link>

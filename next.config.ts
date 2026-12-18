@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Two root layouts (app/(site), app/(apply)) so each page family sets its
+  // own fixed --chrome-bg server-side; a URL that matches neither needs its
+  // own 404 document: app/global-not-found.tsx.
+  experimental: { globalNotFound: true },
   async headers() {
     return [
       {

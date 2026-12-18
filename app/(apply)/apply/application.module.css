@@ -3,8 +3,9 @@
 .root :is(button, a):focus-visible { outline: 2px solid rgba(0,0,0,.35); outline-offset: 4px; }
 .root :is(input, textarea):focus, .root :is(input, textarea):focus-visible { outline: none !important; outline-offset: 0; }
 .root button:disabled { cursor: wait; opacity: .6; }
-.homeLink { position: fixed; top: 20px; left: 24px; color: rgba(0,0,0,.32); font-size: 13px; font-weight: 400; line-height: 18px; letter-spacing: .01em; text-decoration: none; z-index: 50; }
-.progress { position: fixed; inset: 0 0 auto; height: 3px; background: rgba(0,0,0,.07); z-index: 50; }
+.homeLink { position: fixed; top: calc(20px + env(safe-area-inset-top, 0px)); left: 24px; color: rgba(0,0,0,.32); font-size: 13px; font-weight: 400; line-height: 18px; letter-spacing: .01em; text-decoration: none; z-index: 50; }
+/* Below the notch: Safari samples a fixed box on the top edge for its bar colour. */
+.progress { position: fixed; inset: env(safe-area-inset-top, 0px) 0 auto; height: 3px; background: rgba(0,0,0,.07); z-index: 50; }
 .progress > div { height: 100%; background: #b34929; transition: width .4s ease; }
 .questionLayout { min-height: 100dvh; display: flex; justify-content: center; align-items: center; padding: 80px 24px 100px; }
 .questionContainer { width: 100%; max-width: 700px; }
